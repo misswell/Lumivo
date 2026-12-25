@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+bench-data/
+*.sqlite*
+*.part
+*.part.tag
+__pycache__/

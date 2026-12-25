@@ -1,0 +1,422 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+		3D187280900FA1FF6534F061 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/App/Lumivo.swift";
+			sourceTree = "<group>";
+		};
+		0CB9836EAB9514E380CE1C21 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Connection/Connection.swift";
+			sourceTree = "<group>";
+		};
+		C2F100CA3C7285DB7A6BA39D = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Gallery/Gallery.swift";
+			sourceTree = "<group>";
+		};
+		796D23B6D68AD9E516290960 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Settings/Settings.swift";
+			sourceTree = "<group>";
+		};
+		6F744067B2AA9C6117965637 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Transfers/Transfers.swift";
+			sourceTree = "<group>";
+		};
+		04DEBD4851BE6DC6280E9800 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/Background.swift";
+			sourceTree = "<group>";
+		};
+		CC4318038610E54A52E82F97 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/Export.swift";
+			sourceTree = "<group>";
+		};
+		5E49076E71287BE0762F7C6E = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/Pictures.swift";
+			sourceTree = "<group>";
+		};
+		7CF115A0F59BDDD664EF8717 = {
+			isa = "PBXGroup";
+			name = "LumivoApp";
+			children = ("3D187280900FA1FF6534F061", "0CB9836EAB9514E380CE1C21", "C2F100CA3C7285DB7A6BA39D", "796D23B6D68AD9E516290960", "6F744067B2AA9C6117965637", "04DEBD4851BE6DC6280E9800", "CC4318038610E54A52E82F97", "5E49076E71287BE0762F7C6E", );
+			sourceTree = "<group>";
+		};
+		AB6745B288F9050AE8B4C231 = {
+			isa = "PBXBuildFile";
+			fileRef = "3D187280900FA1FF6534F061";
+		};
+		15E0038EC2013C734B1D999A = {
+			isa = "PBXBuildFile";
+			fileRef = "0CB9836EAB9514E380CE1C21";
+		};
+		658F1369B2F98B889EBEB248 = {
+			isa = "PBXBuildFile";
+			fileRef = "C2F100CA3C7285DB7A6BA39D";
+		};
+		DAEA45EE66D7B58D485F51C9 = {
+			isa = "PBXBuildFile";
+			fileRef = "796D23B6D68AD9E516290960";
+		};
+		9D8746CB4D835319ED75B189 = {
+			isa = "PBXBuildFile";
+			fileRef = "6F744067B2AA9C6117965637";
+		};
+		D42A2C69C90AD8F4D8B20A5E = {
+			isa = "PBXBuildFile";
+			fileRef = "04DEBD4851BE6DC6280E9800";
+		};
+		9F79E81887CC2D6DC2D2E71C = {
+			isa = "PBXBuildFile";
+			fileRef = "CC4318038610E54A52E82F97";
+		};
+		3F25ED30D05D4C87A468C5C7 = {
+			isa = "PBXBuildFile";
+			fileRef = "5E49076E71287BE0762F7C6E";
+		};
+		971ED9D05B25DB6C4D7680D4 = {
+			isa = "PBXSourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ("AB6745B288F9050AE8B4C231", "15E0038EC2013C734B1D999A", "658F1369B2F98B889EBEB248", "DAEA45EE66D7B58D485F51C9", "9D8746CB4D835319ED75B189", "D42A2C69C90AD8F4D8B20A5E", "9F79E81887CC2D6DC2D2E71C", "3F25ED30D05D4C87A468C5C7", );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A10799CE634067322499812 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "UITests/LumivoUITests.swift";
+			sourceTree = "<group>";
+		};
+		8D5093D2C263EEDEAE2010BE = {
+			isa = "PBXGroup";
+			name = "UITests";
+			children = ("4A10799CE634067322499812", );
+			sourceTree = "<group>";
+		};
+		1845D0A642DA14F8712F3EE1 = {
+			isa = "PBXBuildFile";
+			fileRef = "4A10799CE634067322499812";
+		};
+		87578F7D47DE44A504256C73 = {
+			isa = "PBXSourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ("1845D0A642DA14F8712F3EE1", );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74EB7F7898F487DED67854B9 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "wrapper.application";
+			path = "Lumivo.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			includeInIndex = 0;
+		};
+		E7EDA59352846CA02AB61882 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "wrapper.cfbundle";
+			path = "LumivoUITests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			includeInIndex = 0;
+		};
+		582681C2EAE02B3F3D399C0C = {
+			isa = "XCLocalSwiftPackageReference";
+			relativePath = "Packages/LumivoCore";
+		};
+		ECFC90211A8C14C12845D2B5 = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "CameraCore";
+			package = "582681C2EAE02B3F3D399C0C";
+		};
+		245981700EF300B8C60BB20E = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "PanasonicDriver";
+			package = "582681C2EAE02B3F3D399C0C";
+		};
+		D80800B0C945EA73B9E5E92A = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "TransferCore";
+			package = "582681C2EAE02B3F3D399C0C";
+		};
+		ED39671B5B6AC7A9C60AA05A = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "TransferStore";
+			package = "582681C2EAE02B3F3D399C0C";
+		};
+		2F3E98D80B4085843210FF81 = {
+			isa = "XCSwiftPackageProductDependency";
+			productName = "CameraSimulator";
+			package = "582681C2EAE02B3F3D399C0C";
+		};
+		8EB81D5C4E779EDB2B4F3008 = {
+			isa = "PBXBuildFile";
+			productRef = "ECFC90211A8C14C12845D2B5";
+		};
+		8AD5B34BB0815111D195DB73 = {
+			isa = "PBXBuildFile";
+			productRef = "245981700EF300B8C60BB20E";
+		};
+		B28BC78D88B77FD6BBFCA013 = {
+			isa = "PBXBuildFile";
+			productRef = "D80800B0C945EA73B9E5E92A";
+		};
+		001D7C2120DFD9525A8B172E = {
+			isa = "PBXBuildFile";
+			productRef = "ED39671B5B6AC7A9C60AA05A";
+		};
+		A5D887DDEC7BF004003ABC0E = {
+			isa = "PBXBuildFile";
+			productRef = "2F3E98D80B4085843210FF81";
+		};
+		78AE8C6BEB2A40A6D824CCEE = {
+			isa = "PBXFrameworksBuildPhase";
+			buildActionMask = 2147483647;
+			files = ("8EB81D5C4E779EDB2B4F3008", "8AD5B34BB0815111D195DB73", "B28BC78D88B77FD6BBFCA013", "001D7C2120DFD9525A8B172E", "A5D887DDEC7BF004003ABC0E", );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		157156532BD29CC8C3AD41DA = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.plist.strings";
+			path = "LumivoApp/Resources/en.lproj/InfoPlist.strings";
+			sourceTree = "<group>";
+			name = "en";
+		};
+		7EEE81F162C67EACEF4C2EEC = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.plist.strings";
+			path = "LumivoApp/Resources/zh-Hans.lproj/InfoPlist.strings";
+			sourceTree = "<group>";
+			name = "zh-Hans";
+		};
+		5F8315E66E6254402A74E558 = {
+			isa = "PBXVariantGroup";
+			children = ("157156532BD29CC8C3AD41DA", "7EEE81F162C67EACEF4C2EEC", );
+			name = "InfoPlist.strings";
+			sourceTree = "<group>";
+		};
+		811161A5FC209F280F5852A2 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.xml";
+			path = "LumivoApp/Resources/PrivacyInfo.xcprivacy";
+			sourceTree = "<group>";
+		};
+		2DACCE05F1A3D366629A8641 = {
+			isa = "PBXBuildFile";
+			fileRef = "5F8315E66E6254402A74E558";
+		};
+		A1C6AFB22E18C185D4032CA0 = {
+			isa = "PBXBuildFile";
+			fileRef = "811161A5FC209F280F5852A2";
+		};
+		364863F9F2E558B0F50473FC = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ("2DACCE05F1A3D366629A8641", "A1C6AFB22E18C185D4032CA0", );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FE0A091FDBFB3E9C31B7A1BD = {
+			isa = "PBXGroup";
+			name = "Products";
+			children = ("74EB7F7898F487DED67854B9", "E7EDA59352846CA02AB61882", );
+			sourceTree = "<group>";
+		};
+		ABE58F0C081A5EB81F559104 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.plist.xml";
+			path = "LumivoApp/Info.plist";
+			sourceTree = "<group>";
+		};
+		70A8DA480CD1FB93F4F9CCDE = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.plist.entitlements";
+			path = "LumivoApp/Lumivo.entitlements";
+			sourceTree = "<group>";
+		};
+		F6F4DA8D93E88A08220E03B7 = {
+			isa = "PBXGroup";
+			name = "Project";
+			children = ("7CF115A0F59BDDD664EF8717", "8D5093D2C263EEDEAE2010BE", "5F8315E66E6254402A74E558", "811161A5FC209F280F5852A2", "ABE58F0C081A5EB81F559104", "70A8DA480CD1FB93F4F9CCDE", "FE0A091FDBFB3E9C31B7A1BD", );
+			sourceTree = "<group>";
+		};
+		E9B2E96ABC5F6856F2BE79CF = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				PRODUCT_NAME = "Lumivo";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone";
+				CODE_SIGN_ENTITLEMENTS = "LumivoApp/Lumivo.entitlements";
+				INFOPLIST_FILE = "LumivoApp/Info.plist";
+				GENERATE_INFOPLIST_FILE = "NO";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+			};
+		};
+		5A8C91857F674E16E2724F47 = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				PRODUCT_NAME = "Lumivo";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone";
+				CODE_SIGN_ENTITLEMENTS = "LumivoApp/Lumivo.entitlements";
+				INFOPLIST_FILE = "LumivoApp/Info.plist";
+				GENERATE_INFOPLIST_FILE = "NO";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+			};
+		};
+		F37922C48DA5978D02C9E50E = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ("E9B2E96ABC5F6856F2BE79CF", "5A8C91857F674E16E2724F47", );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		7D1043473D55BFA90E8530D3 = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = "F37922C48DA5978D02C9E50E";
+			buildPhases = ("971ED9D05B25DB6C4D7680D4", "78AE8C6BEB2A40A6D824CCEE", "364863F9F2E558B0F50473FC", );
+			buildRules = ();
+			dependencies = ();
+			name = "Lumivo";
+			packageProductDependencies = ("ECFC90211A8C14C12845D2B5", "245981700EF300B8C60BB20E", "D80800B0C945EA73B9E5E92A", "ED39671B5B6AC7A9C60AA05A", "2F3E98D80B4085843210FF81", );
+			productName = "Lumivo";
+			productReference = "74EB7F7898F487DED67854B9";
+			productType = "com.apple.product-type.application";
+		};
+		D799BAE6088A90139B415FCC = {
+			isa = "PBXContainerItemProxy";
+			containerPortal = "DC76E9F0C0006E8F919E0C51";
+			proxyType = 1;
+			remoteGlobalIDString = "7D1043473D55BFA90E8530D3";
+			remoteInfo = "Lumivo";
+		};
+		E9FAD0C6CD43534327C0AF90 = {
+			isa = "PBXTargetDependency";
+			target = "7D1043473D55BFA90E8530D3";
+			targetProxy = "D799BAE6088A90139B415FCC";
+		};
+		94C1D7A82E2F92E70C5BA5D8 = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				PRODUCT_NAME = "LumivoUITests";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone.uitests";
+				GENERATE_INFOPLIST_FILE = "YES";
+				TEST_TARGET_NAME = "Lumivo";
+			};
+		};
+		9609A256A79253DD705A918E = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				PRODUCT_NAME = "LumivoUITests";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone.uitests";
+				GENERATE_INFOPLIST_FILE = "YES";
+				TEST_TARGET_NAME = "Lumivo";
+			};
+		};
+		2C89FC06BA9452D155609FB8 = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ("94C1D7A82E2F92E70C5BA5D8", "9609A256A79253DD705A918E", );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		8390B7595BCD2F6FEF17F197 = {
+			isa = "PBXFrameworksBuildPhase";
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		43A098B05C43B6CE676DA934 = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		636117B25F17DA7E91194E09 = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = "2C89FC06BA9452D155609FB8";
+			buildPhases = ("87578F7D47DE44A504256C73", "8390B7595BCD2F6FEF17F197", "43A098B05C43B6CE676DA934", );
+			buildRules = ();
+			dependencies = ("E9FAD0C6CD43534327C0AF90", );
+			name = "LumivoUITests";
+			productName = "LumivoUITests";
+			productReference = "E7EDA59352846CA02AB61882";
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		97BCE32829B4D14CF745FD11 = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				SDKROOT = "iphoneos";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				SWIFT_VERSION = "6.0";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				CODE_SIGN_STYLE = "Automatic";
+				CLANG_ENABLE_MODULES = "YES";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				ENABLE_TESTABILITY = "YES";
+			};
+		};
+		1E275A08B400AEFBBAC0E767 = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				SDKROOT = "iphoneos";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				SWIFT_VERSION = "6.0";
+				SWIFT_STRICT_CONCURRENCY = "complete";
+				CODE_SIGN_STYLE = "Automatic";
+				CLANG_ENABLE_MODULES = "YES";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_TESTABILITY = "NO";
+			};
+		};
+		6110997A539E060899AD584B = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ("97BCE32829B4D14CF745FD11", "1E275A08B400AEFBBAC0E767", );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		DC76E9F0C0006E8F919E0C51 = {
+			isa = "PBXProject";
+			attributes = {
+				BuildIndependentTargetsInParallel = "YES";
+				TargetAttributes = {
+					636117B25F17DA7E91194E09 = {
+						TestTargetID = "7D1043473D55BFA90E8530D3";
+					};
+				};
+			};
+			buildConfigurationList = "6110997A539E060899AD584B";
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = "en";
+			hasScannedForEncodings = 0;
+			knownRegions = ("en", "Base", "zh-Hans", );
+			mainGroup = "F6F4DA8D93E88A08220E03B7";
+			packageReferences = ("582681C2EAE02B3F3D399C0C", );
+			productRefGroup = "FE0A091FDBFB3E9C31B7A1BD";
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ("7D1043473D55BFA90E8530D3", "636117B25F17DA7E91194E09", );
+		};
+	};
+	rootObject = "DC76E9F0C0006E8F919E0C51";
+}

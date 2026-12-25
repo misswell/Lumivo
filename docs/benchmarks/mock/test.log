@@ -1,0 +1,65 @@
+[0/1] Planning build
+Building for debugging...
+[0/4] Write swift-version--742DC8128184DFB8.txt
+Build complete! (0.29s)
+Test Suite 'All tests' started at 2026-12-25 10:06:10.383
+Test Suite 'debug.xctest' started at 2026-12-25 10:06:10.384
+Test Suite 'debug.xctest' passed at 2026-12-25 10:06:10.384
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+Test Suite 'All tests' passed at 2026-12-25 10:06:10.384
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.2 (3fdabe5392108d8)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Test fullPageWalk() started.
+◇ Test exclusiveAndCancelled() started.
+◇ Test crashRecovery() started.
+◇ Test privateHosts() started.
+◇ Test ignoreRangeTruncates() started.
+◇ Test isolateFailure() started.
+◇ Test pairDoesNotAdmitControl() started.
+◇ Test rangeRules() started.
+◇ Test diskAndFormat() started.
+◇ Test safeFilename() started.
+◇ Test pauseResumeAndDuplicate() started.
+◇ Test boundedXML() started.
+◇ Test bodyLimit() started.
+◇ Test didl() started.
+✔ Test privateHosts() passed after 0.157 seconds.
+✔ Test ignoreRangeTruncates() passed after 0.157 seconds.
+✔ Test crashRecovery() passed after 0.158 seconds.
+✔ Test diskAndFormat() passed after 0.157 seconds.
+✔ Test rangeRules() passed after 0.157 seconds.
+✔ Test safeFilename() passed after 0.157 seconds.
+✔ Test bodyLimit() passed after 0.183 seconds.
+✔ Test didl() passed after 0.183 seconds.
+✔ Test boundedXML() passed after 0.214 seconds.
+✔ Test pairDoesNotAdmitControl() passed after 0.269 seconds.
+✔ Test exclusiveAndCancelled() passed after 0.358 seconds.
+✔ Test isolateFailure() passed after 0.363 seconds.
+✔ Test fullPageWalk() passed after 0.386 seconds.
+✔ Test pauseResumeAndDuplicate() passed after 0.494 seconds.
+✔ Test run with 14 tests in 0 suites passed after 0.496 seconds.
+PASS none inspect
+PASS denied inspect
+PASS busy inspect
+PASS folder list
+PASS evil list
+PASS none probe-range
+PASS ignore probe-range
+PASS badRange probe-range
+PASS huge list
+PASS huge probe-range
+PASS none probe-range
+PASS html fetch
+PASS 500 fetch
+PASS redirect fetch
+PASS truncated fetch
+PASS drop fetch
+PASS unknown fetch
+PASS slow fetch
+PASS none fetch
+PASS none benchmark
+PASS none benchmark
+21 loopback checks passed
+XCUITest blocked: macOS and Xcode required.

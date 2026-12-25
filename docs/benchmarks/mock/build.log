@@ -1,0 +1,5 @@
+[0/1] Planning build
+Building for production...
+[0/2] Write swift-version--742DC8128184DFB8.txt
+Build complete! (0.29s)
+iOS build blocked: macOS and Xcode required.

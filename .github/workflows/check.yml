@@ -1,0 +1,12 @@
+name: Lumivo
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: Scripts/bootstrap.sh
+      - run: Scripts/build.sh
+      - run: Scripts/test.sh

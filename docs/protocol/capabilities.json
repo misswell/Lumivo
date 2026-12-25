@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "profiles": [{
+    "model": "DC-S9",
+    "firmware": null,
+    "testedAt": null,
+    "environment": null,
+    "wifiMode": null,
+    "identitySource": "UDN candidate",
+    "authentication": {"method": "req_acc candidate", "result": "unverified"},
+    "control": "unverified",
+    "browse": "unverified",
+    "originalJPEG": "unverified",
+    "originalRAW": "unverified",
+    "originalVideo": "unverified",
+    "range": "unverified",
+    "parallelTransfers": "unverified",
+    "ble": "unverified",
+    "background": "unverified",
+    "photosOriginalExport": "unverified",
+    "verifiedMaxParallelDownloads": null,
+    "configuredMaxParallelDownloads": 1,
+    "productionEnabled": false,
+    "evidence": []
+  }]
+}
