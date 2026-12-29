@@ -54,3 +54,19 @@ private actor Tracker {
   }
   #expect(await tracker.peak <= 2)
 }
+
+@Test func receiptScopeAndImportSelection() {
+  let first = CameraSessionInfo(id: "camera", model: "Model", firmware: "1", scope: "a")
+  let next = CameraSessionInfo(id: "camera", model: "Model", firmware: "1", scope: "b")
+  let resource = RemoteResource(URL(fileURLWithPath: "/sample.jpg"), .originalJPEG, nil, "")
+  let asset = CameraAsset(id: "1", filename: "sample.jpg", captured: "today", resources: [resource])
+  var item = Item(job: UUID(), session: first, asset: asset, resource: resource, destination: .photos)
+  item.expected = 42
+  item.state = .completed
+  #expect(ImportIndex([item], session: first, destination: .photos, onlyNew: true).excludes(asset, resource))
+  #expect(!ImportIndex([item], session: first, destination: .photos, onlyNew: false).excludes(asset, resource))
+  #expect(!ImportIndex([item], session: next, destination: .photos, onlyNew: true).excludes(asset, resource))
+  item.state = .importUnknown
+  #expect(ImportIndex([item], session: next, destination: .photos, onlyNew: false).excludes(asset, resource))
+  #expect(!ImportIndex([item], session: next, destination: .files, onlyNew: false).excludes(asset, resource))
+}

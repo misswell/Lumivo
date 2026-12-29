@@ -17,16 +17,34 @@ private final class Exchange: @unchecked Sendable {
   }
 }
 // Exchange callbacks run only on the serial delegate queue. Task registration uses a lock.
-private final class Router: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-  let lock = NSLock()
-  var active: [Int: Exchange] = [:], metrics: [Timing] = []
-  func lookup(_ task: URLSessionTask) -> Exchange? { lock.withLock { active[task.taskIdentifier] } }
-  func urlSession(
+/// One instance per URLSession. The owning driver serializes delegate callbacks
+/// and supplies its own trust policy. No response body is buffered by the router.
+public final class CameraDataStream: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+  public func send(_ request: URLRequest, in session: URLSession, into sink: any Sink) async throws {
+    try Task.checkCancellation()
+    let t = session.dataTask(with: request)
+    try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+        lock.withLock { active[t.taskIdentifier] = Exchange(sink, c) }
+        if Task.isCancelled { t.cancel() } else { t.resume() }
+      }
+    } onCancel: {
+      // A cancellation callback must not beat registration of its continuation.
+      // If registration is still pending, the synchronous check above handles it.
+      if self.lookup(t) != nil { t.cancel() }
+    }
+  }
+
+  fileprivate let lock = NSLock()
+  private var active: [Int: Exchange] = [:]
+  fileprivate var metrics: [Timing] = []
+  private func lookup(_ task: URLSessionTask) -> Exchange? { lock.withLock { active[task.taskIdentifier] } }
+  public func urlSession(
     _ session: URLSession, task: URLSessionTask,
     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
     completionHandler: @escaping @Sendable (URLRequest?) -> Void
   ) { completionHandler(nil) }
-  func urlSession(
+  public func urlSession(
     _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
     completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
   ) {
@@ -47,14 +65,14 @@ private final class Router: NSObject, URLSessionDataDelegate, @unchecked Sendabl
       completionHandler(.cancel)
     }
   }
-  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+  public func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
     guard let e = lookup(dataTask), e.failure == nil else { return }
     do { try e.sink.write(data) } catch {
       e.failure = error
       dataTask.cancel()
     }
   }
-  func urlSession(
+  public func urlSession(
     _ session: URLSession, task: URLSessionTask, didFinishCollecting stats: URLSessionTaskMetrics
   ) {
     func interval(_ start: Date?, _ end: Date?) -> Double? {
@@ -73,7 +91,7 @@ private final class Router: NSObject, URLSessionDataDelegate, @unchecked Sendabl
           bytes: task.countOfBytesReceived))
     }
   }
-  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+  public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
     guard let e = lock.withLock({ active.removeValue(forKey: task.taskIdentifier) }) else { return }
     if let reason = e.failure ?? error {
       e.continuation.resume(throwing: reason)
@@ -86,7 +104,8 @@ final class SmallBody: Sink, @unchecked Sendable {
   var data = Data()
   func start(_ r: Reply) throws {
     switch r.status {
-    case 200: break
+    case 200:
+      if let length = r.length, length > 2_097_152 { throw Fault.limit }
     case 401, 403: throw Fault.denied
     case 429, 503: throw Fault.busy
     case 500...599: throw Fault.transient
@@ -99,7 +118,7 @@ final class SmallBody: Sink, @unchecked Sendable {
   }
 }
 final class HTTP: Sendable {
-  private let router = Router(), session: URLSession
+  private let router = CameraDataStream(), session: URLSession
   init(limit: Int = 1) {
     let config = URLSessionConfiguration.ephemeral
     config.urlCache = nil
@@ -115,16 +134,7 @@ final class HTTP: Sendable {
   deinit { session.invalidateAndCancel() }
   var timings: [Timing] { router.lock.withLock { router.metrics } }
   func send(_ request: URLRequest, _ sink: any Sink) async throws {
-    let t = session.dataTask(with: request)
-    try await withTaskCancellationHandler {
-      try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-        router.lock.withLock { router.active[t.taskIdentifier] = Exchange(sink, c) }
-        t.resume()
-        if Task.isCancelled { t.cancel() }
-      }
-    } onCancel: {
-      t.cancel()
-    }
+    try await router.send(request, in: session, into: sink)
   }
   func small(_ request: URLRequest) async throws -> Data {
     let body = SmallBody()

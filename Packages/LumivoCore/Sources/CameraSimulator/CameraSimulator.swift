@@ -4,7 +4,9 @@ import Foundation
 public actor MockCamera: CameraDriver {
   private let gate = Gate(), count: Int, delay: Duration
   private var connected = false
-  public init(count: Int = 1050, delay: Duration = .milliseconds(50)) {
+  private var denyFirstGallery: Bool
+  public init(count: Int = 1050, delay: Duration = .milliseconds(50), denyFirstGallery: Bool = false) {
+    self.denyFirstGallery = denyFirstGallery
     self.count = count
     self.delay = delay
   }
@@ -40,6 +42,11 @@ public actor MockCamera: CameraDriver {
       dimensions: video ? "320×180" : "1280×720", resources: resources)
   }
   public func listAssets(cursor: String?, limit: Int) throws -> AssetPage {
+    guard connected else { throw Fault.disconnected }
+    if denyFirstGallery {
+      denyFirstGallery = false
+      throw LabResponseError.rejected(403)
+    }
     let start = Int(cursor ?? "0") ?? -1
     guard (0...count).contains(start), (1...500).contains(limit) else { throw Fault.limit }
     let end = min(count, start + limit)

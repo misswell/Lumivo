@@ -1,5 +1,8 @@
 import CameraCore
 import Foundation
+#if canImport(CryptoKit)
+  import CryptoKit
+#endif
 
 public struct Rates: Sendable {
   public let received: Int64, instant: Double, average: Double, active: UUID?, offset: Int64
@@ -48,6 +51,20 @@ public func checkSpace(_ free: Int64, _ remaining: Int64, _ copy: Int64) throws 
     free - 16_777_216 - remaining >= copy
   else { throw Fault.disk }
 }
+/// Only throw these before handing a batch to the external destination.
+/// Once Photos has received the request, cancellation is an uncertain outcome.
+public enum ExportPreflight: Error, Sendable {
+  case cancelled, insufficientSpace
+
+  public static func check(free: Int64, sizes: [Int64]) throws {
+    if Task.isCancelled { throw Self.cancelled }
+    var remaining = free
+    for size in sizes {
+      do { try checkSpace(remaining, 0, size) } catch { throw Self.insufficientSpace }
+      remaining -= size
+    }
+  }
+}
 public func signature(_ data: Data, _ variant: ResourceVariant) -> Bool {
   switch variant {
   case .originalRAW:
@@ -60,9 +77,21 @@ public func signature(_ data: Data, _ variant: ResourceVariant) -> Bool {
   }
 }
 public enum Policy {
+  // A resume tag goes back into an HTTP header. Accept one strong, quoted ETag only.
+  static func strongTag(_ value: String?) -> String? {
+    guard let value, (2...1024).contains(value.utf8.count),
+      value.first == "\"", value.last == "\"",
+      value.utf8.dropFirst().dropLast().allSatisfy({ $0 == 33 || (35...126).contains($0) })
+    else { return nil }
+    return value
+  }
+
   public static func start(_ response: Reply, offset: Int64, total: Int64?, validator: String?)
     throws -> Int64
   {
+    guard offset >= 0, total.map({ $0 >= 0 }) ?? true,
+      response.length.map({ $0 >= 0 }) ?? true
+    else { throw Fault.integrity }
     switch response.status {
     case 200:
       if let total, let length = response.length, total != length { throw Fault.integrity }
@@ -70,13 +99,14 @@ public enum Policy {
     case 206:
       guard let total, offset > 0, offset < total,
         response.range == "bytes \(offset)-\(total-1)/\(total)",
-        response.length == nil || response.length == total - offset, let validator,
-        validator == response.etag, !validator.hasPrefix("W/")
+        response.length == nil || response.length == total - offset,
+        let validator = strongTag(validator),
+        validator == response.etag
       else { throw Fault.integrity }
       return offset
     case 416:
       guard let total, total > 0, offset == total, response.range == "bytes */\(total)",
-        let validator, validator == response.etag, !validator.hasPrefix("W/")
+        let validator = strongTag(validator), validator == response.etag
       else { throw Fault.changed }
       return total
     case 401, 403: throw Fault.denied
@@ -92,6 +122,11 @@ final class Writer: Sink, @unchecked Sendable {
   var position: Int64 = 0, expected: Int64?, validator: String?, started = false,
     completeRange = false
   private var lastCheck: Int64 = 0
+  private static let blockSize = 64 * 1024
+  private var pending = Data()
+  #if canImport(CryptoKit)
+    private var incomingSHA: SHA256?
+  #endif
   init(_ path: URL, _ item: Item, _ meter: Meter, _ offset: Int64, _ tag: String?) throws {
     self.path = path
     self.item = item
@@ -105,6 +140,7 @@ final class Writer: Sink, @unchecked Sendable {
       }
     }
     file = try FileHandle(forUpdating: path)
+    guard offset >= 0, item.expected.map({ $0 >= 0 }) ?? true else { throw Fault.integrity }
     try space(offset)
   }
   func space(_ n: Int64) throws {
@@ -114,6 +150,7 @@ final class Writer: Sink, @unchecked Sendable {
     try checkSpace(free, max(0, (expected ?? n) - n), expected ?? n)
   }
   func start(_ r: Reply) throws {
+    guard !started else { throw Fault.integrity }
     position = try Policy.start(r, offset: offset, total: expected, validator: tag)
     if r.status == 416 {
       started = true
@@ -133,41 +170,92 @@ final class Writer: Sink, @unchecked Sendable {
     if position == 0 {
       expected = expected ?? r.length
       try space(0)
+      if offset > 0 {
+        // The camera ignored Range. Keep the previous checkpoint before replacing it.
+        try FileManager.default.copyItem(at: path, to: path.appendingPathExtension(UUID().uuidString))
+      }
       try file.truncate(atOffset: 0)
     }
     try file.seek(toOffset: UInt64(position))
-    validator = r.etag.flatMap { $0.hasPrefix("\"") && $0.hasSuffix("\"") ? $0 : nil }
+    validator = Policy.strongTag(r.etag)
+    #if canImport(CryptoKit)
+      // Lab originals arrive in a single non-resumable response. A resumed
+      // download must also cover its on-disk prefix, so keep its full readback.
+      if offset == 0 && position == 0 && validator == nil { incomingSHA = SHA256() }
+    #endif
     try Data((validator ?? "").utf8).write(to: path.appendingPathExtension("tag"), options: .atomic)
     started = true
   }
   func write(_ data: Data) throws {
     if completeRange { return }
-    guard started, Int64(data.count) <= (expected ?? Int64.max) - position else {
+    guard started, Int64(data.count) <= (expected ?? Int64.max) - position - Int64(pending.count) else {
       throw Fault.integrity
     }
+    guard !data.isEmpty else { return }
+    // Bounded coalescing for small non-resumable packets. Keep checkpoints
+    // and progress tied to bytes that actually made it to the file.
+    if offset == 0, validator == nil, data.count < Self.blockSize {
+      if data.count > Self.blockSize - pending.count { try flush() }
+      if pending.isEmpty { pending.reserveCapacity(Self.blockSize) }
+      pending.append(data)
+      if pending.count == Self.blockSize { try flush() }
+    } else {
+      try flush()
+      try persist(data)
+    }
+  }
+  func flush() throws {
+    guard !pending.isEmpty else { return }
+    // A write failure may leave a partial block on disk. Never replay it.
+    defer { pending.removeAll(keepingCapacity: true) }
+    try persist(pending)
+  }
+  private func persist(_ data: Data) throws {
     if position - lastCheck >= 4_194_304 {
       try space(position)
       lastCheck = position
     }
     do { try file.write(contentsOf: data) } catch { throw Fault.disk }
+    #if canImport(CryptoKit)
+      incomingSHA?.update(data: data)
+    #endif
     position += Int64(data.count)
     meter.add(data.count, item.id, position)
   }
-  func finish() throws {
+  @discardableResult
+  func finish() throws -> String {
+    try flush()
     guard started, position > 0, expected == nil || position == expected else {
       throw Fault.transient
     }
     try file.synchronize()
+    guard try file.seekToEnd() == UInt64(position) else { throw Fault.integrity }
     try file.seek(toOffset: 0)
     guard signature(try file.read(upToCount: 32) ?? Data(), item.variant) else {
       throw Fault.integrity
     }
+    try Task.checkCancellation()
+    #if canImport(CryptoKit)
+      if let incomingSHA {
+        return incomingSHA.finalize().map { String(format: "%02x", $0) }.joined()
+      }
+    #endif
+    return try digest(file: path)
   }
 }
 public actor Engine {
   public nonisolated let meter = Meter()
   private let driver: any CameraDriver, store: any Ledger, root: URL
   private var running = false
+  private var exportFailure: (any Error)?
+  private func publish(_ item: Item, _ exporter: any Exporter) async throws {
+    if let exportFailure { throw exportFailure }
+    do { try await commit([item], exporter) }
+    catch {
+      if exportFailure == nil { exportFailure = error }
+      throw error
+    }
+  }
   public init(driver: any CameraDriver, store: any Ledger, root: URL) {
     self.driver = driver
     self.store = store
@@ -186,8 +274,18 @@ public actor Engine {
       flags.isExcludedFromBackup = true
       try folder.setResourceValues(flags)
     #endif
-    if let sha = x.sha, fileSize(final) > 0, try digest(file: final) == sha {
+    guard x.device == session.id else { throw Fault.changed }
+    if FileManager.default.fileExists(atPath: final.path) {
+      guard let sha = x.sha, fileSize(final) > 0, try digest(file: final) == sha else {
+        x.state = .failed
+        x.error = Fault.integrity.rawValue
+        try await store.save([x])
+        throw Fault.integrity
+      }
+      x.done = fileSize(final)
+      x.error = nil
       x.state = .readyToImport
+      try await store.save([x])
       return x
     }
     var restart = false
@@ -196,10 +294,10 @@ public actor Engine {
     while true {
       do {
         try Task.checkCancellation()
-        guard x.device == session.id else { throw Fault.changed }
         x.state = .resolving
         try await store.save([x])
         let r = try await driver.resolveResource(assetID: x.remote, variant: x.variant)
+        guard r.variant == x.variant, r.size.map({ $0 > 0 }) ?? true else { throw Fault.changed }
         if let size = r.size, let expected = x.expected, size != expected { throw Fault.changed }
         if let date = r.sourceDate, date != x.date { throw Fault.changed }
         if let name = r.sourceName, name != x.filename { throw Fault.changed }
@@ -209,13 +307,27 @@ public actor Engine {
           throw Fault.changed
         }
         x.expected = x.expected ?? r.size
-        let tag = try? String(contentsOf: part.appendingPathExtension("tag"), encoding: .utf8)
-        let n = (!restart && x.expected != nil && tag?.isEmpty == false) ? fileSize(part) : 0
+        let sidecar = part.appendingPathExtension("tag")
+        let tag =
+          !restart && fileSize(sidecar) <= 1024
+          ? Policy.strongTag(try? String(contentsOf: sidecar, encoding: .utf8)) : nil
+        let existing = fileSize(part)
+        var n: Int64 = 0
+        if existing > 0 {
+          if tag != nil, existing <= (x.expected ?? 0), let prefix = x.prefixSHA,
+            try digest(file: part) == prefix {
+            n = existing
+          } else {
+            // Preserve an unverifiable checkpoint. Never append using size alone.
+            try FileManager.default.moveItem(at: part, to: part.appendingPathExtension(UUID().uuidString))
+          }
+        }
+        if n == 0 { x.prefixSHA = nil }
         let sink = try Writer(part, x, meter, n, tag)
         defer { try? sink.file.close() }
         x.state = .downloading
         x.done = n
-        x.validator = tag
+        x.validator = n > 0 ? tag : nil
         try await store.save([x])
         let checkpoint = Task { [store, meter, record = x] in
           var progress = record
@@ -231,6 +343,12 @@ public actor Engine {
         do { try await driver.read(r, offset: n, validator: n > 0 ? tag : nil, into: sink) } catch {
           checkpoint.cancel()
           await checkpoint.value
+          try sink.flush()
+          // Only attest bytes delivered to this writer. Errors before a response
+          // must not turn an unverified or corrupt checkpoint into a valid one.
+          if sink.started && sink.position > 0 && sink.validator != nil {
+            x.prefixSHA = try? await Task.detached { try digest(file: part) }.value
+          }
           if (error as? Fault) == .changed && n > 0 {
             restart = true
             continue
@@ -239,14 +357,17 @@ public actor Engine {
         }
         checkpoint.cancel()
         await checkpoint.value
+        try sink.flush()
+        if Task.isCancelled && sink.validator != nil {
+          x.prefixSHA = try? await Task.detached { try digest(file: part) }.value
+        }
         try Task.checkCancellation()
-        try sink.finish()
+        let hash = try sink.finish()
         x.done = sink.position
         x.validator = sink.validator
         x.expected = sink.expected
         x.state = .verifying
-        try await store.save([x])
-        x.sha = try digest(file: part)
+        x.sha = hash
         try await store.save([x])
         try FileManager.default.moveItem(at: part, to: final)
         x.state = .readyToImport
@@ -261,7 +382,7 @@ public actor Engine {
           try await store.save([x])
           do {
             try await Task.sleep(
-              for: .seconds(Double(1 << (x.retries - 1)) + Double.random(in: 0...0.25)))
+              for: .seconds(0.5 * Double(x.retries)))
           } catch {
             x.state = .paused
             try await store.save([x])
@@ -281,69 +402,142 @@ public actor Engine {
     }
   }
   private func commit(_ items: [Item], _ exporter: any Exporter) async throws {
-    guard !items.isEmpty else { return }
+    guard let first = items.first else { return }
+    try Task.checkCancellation()
     var batch = items
     for i in batch.indices { batch[i].state = .importing }
     try await store.save(batch)
+    // The durable importing record precedes the external operation. Never replay an
+    // uncertain Photos transaction, including a successful call missing its receipt.
+    if Task.isCancelled {
+      try await store.save(items)
+      throw CancellationError()
+    }
     let ids: [UUID: String]
-    do { ids = try await exporter.save(batch, from: root) } catch {
-      if batch.count > 1 && (error as? Fault) != .denied {
+    do {
+      ids = try await exporter.save(batch, from: root)
+    } catch ExportPreflight.cancelled {
+      try await store.save(items)
+      throw CancellationError()
+    } catch ExportPreflight.insufficientSpace {
+      for i in batch.indices {
+        batch[i].state = .paused
+        batch[i].error = Fault.disk.rawValue
+      }
+      try await store.save(batch)
+      throw Fault.disk
+    } catch {
+      let fault = error as? Fault
+      let knownRejection = fault == .integrity || fault == .unsupported
+      if first.destination == .photos && !knownRejection && fault != .denied {
+        for i in batch.indices {
+          batch[i].state = .importUnknown
+          batch[i].error = nil
+        }
+        try await store.save(batch)
+        throw error
+      }
+      if batch.count > 1 && knownRejection && !Task.isCancelled {
         let n = batch.count / 2
-        try await commit(Array(batch.prefix(n)), exporter)
-        try await commit(Array(batch.dropFirst(n)), exporter)
+        // An isolated retry must not strand the other half in importing.
+        try await store.save(items)
+        try await commit(Array(items.prefix(n)), exporter)
+        try await commit(Array(items.dropFirst(n)), exporter)
         return
       }
       for i in batch.indices {
-        batch[i].state = .failed
-        batch[i].error = (error as? Fault)?.rawValue ?? "export"
+        batch[i].state = Task.isCancelled ? .readyToImport : (knownRejection ? .failed : .paused)
+        batch[i].error = Task.isCancelled ? nil : (fault?.rawValue ?? "export")
       }
       try await store.save(batch)
+      if !knownRejection || Task.isCancelled { throw error }
       return
     }
+    var missingReceipt = false
     for i in batch.indices {
-      batch[i].photoID = ids[batch[i].id]
-      batch[i].state = .completed
+      let receipt = ids[batch[i].id]
+      if first.destination == .photos { batch[i].photoID = receipt }
+      else { batch[i].fileReceipt = receipt }
+      if first.destination == .photos && receipt?.isEmpty != false {
+        batch[i].state = .importUnknown
+        missingReceipt = true
+      } else {
+        batch[i].state = .completed
+      }
       batch[i].error = nil
     }
     try await store.save(batch)
+    if missingReceipt { throw Fault.store }
   }
   public func run(
-    _ items: [Item], session: CameraSessionInfo, exporter: any Exporter, retries: Int = 3
+    _ items: [Item], session: CameraSessionInfo, exporter: any Exporter, retries: Int = 3, pipeline: Bool = false
   ) async throws {
     guard !running else { throw Fault.busy }
     guard items.allSatisfy({ $0.variant.original }) else { throw Fault.unsupported }
     running = true
-    defer { running = false }
+    defer { running = false; exportFailure = nil }
     meter.reset()
     var seen = Set<UUID>()
     var queue = [Item]()
     let blocked: Set<Stage> = [.completed, .importUnknown, .importing, .cancelled]
-    for item in items where seen.insert(item.id).inserted && !blocked.contains(item.state) {
-      if let saved = try await store.item(item.id), blocked.contains(saved.state) { continue }
-      queue.append(item)
+    let candidates = items.filter { seen.insert($0.id).inserted && !blocked.contains($0.state) }
+    let existing = try await store.existingItems(candidates.map(\.id))
+    try Task.checkCancellation()
+    queue.reserveCapacity(candidates.count)
+    for item in candidates {
+      let current = existing[item.id] ?? item
+      guard !blocked.contains(current.state) else { continue }
+      guard current.device == session.id, current.variant.original else { throw Fault.changed }
+      queue.append(current)
     }
     try await store.save(queue)
+    if pipeline {
+      try await transfer(queue, session: session, exporter: exporter, retries: min(2, max(0, retries)))
+      return
+    }
     var buffer = [Item]()
-    var worker: Task<Void, Error>?
-    do {
-      for (index, item) in queue.enumerated() {
+    for (index, item) in queue.enumerated() {
+      try Task.checkCancellation()
+      let ready = try await download(item, session, min(3, max(0, retries)))
+      if ready.state == .readyToImport { buffer.append(ready) }
+      if buffer.count >= 5 || index == queue.count - 1
+        || queue[index + 1].destination != item.destination
+      {
+        // On pause or failure, unsubmitted items remain durably readyToImport.
+        try await commit(buffer, exporter)
+        buffer.removeAll(keepingCapacity: true)
+      }
+    }
+  }
+
+  // The single camera reader feeds bounded, independent local destination writes.
+  // Drain the pipeline before and after large/unknown resources and target changes.
+  private func transfer(_ queue: [Item], session: CameraSessionInfo, exporter: any Exporter,
+                        retries: Int) async throws {
+    try await withThrowingTaskGroup(of: Void.self) { group in
+      var pending = 0
+      var previous: String?
+      for item in queue {
         try Task.checkCancellation()
-        let ready = try await download(item, session, min(3, max(0, retries)))
-        if ready.state == .readyToImport { buffer.append(ready) }
-        if buffer.count >= 5 || index == queue.count - 1
-          || queue[index + 1].destination != item.destination
-        {
-          try await worker?.value
-          let batch = buffer
-          buffer = []
-          worker = Task { try await self.commit(batch, exporter) }
+        if let exportFailure { throw exportFailure }
+        let large = (item.expected ?? .max) >= 256 * 1024 * 1024
+        let limit = item.destination == .photos ? 2 : 3
+        while pending > 0 && (large || previous != item.targetID || pending >= limit) {
+          try await group.next()
+          pending -= 1
+        }
+        previous = item.targetID
+        let ready = try await download(item, session, retries)
+        if let exportFailure { throw exportFailure }
+        guard ready.state == .readyToImport else { continue }
+        if large {
+          try await commit([ready], exporter)
+        } else {
+          group.addTask { try await self.publish(ready, exporter) }
+          pending += 1
         }
       }
-      try await worker?.value
-    } catch {
-      try await worker?.value
-      try await commit(buffer, exporter)
-      throw error
+      while try await group.next() != nil {}
     }
   }
 }

@@ -16,7 +16,7 @@ import Testing
 @Test func didl() throws {
   let ep = try CameraEndpoint("10.0.1.1")
   let xml = """
-    <root><Result><DIDL-Lite xmlns:dc="urn:title"><container id="a"/><item id="b"><dc:title>A</dc:title>
+    <root><Result><DIDL-Lite xmlns:dc="urn:title"><container id="a"><dc:title>DCIM</dc:title></container><item id="b"><dc:title>A</dc:title>
     <res protocolInfo="http-get:*:image/jpeg:CAM_TN">/tn.jpg</res>
     <res>/DL1.jpg</res><res>/unknown.jpg</res><res>/a.rw2</res><res>/a.rw2</res><res size="4294967299">/DO1.jpg</res></item>
     </DIDL-Lite></Result><NumberReturned>2</NumberReturned><TotalMatches>30</TotalMatches></root>
@@ -26,6 +26,7 @@ import Testing
     list.assets.first?.resources.map(\.variant) == [
       .thumbnail, .preview, .originalRAW, .originalJPEG,
     ])
+  #expect(list.folderTitles["a"] == "DCIM")
   #expect(list.folders == ["a"] && list.total == 30 && list.returned == 2)
   #expect(list.assets.first?.originals.map(\.variant) == [.originalRAW, .originalJPEG])
   #expect(list.assets.first?.originals.first?.size == nil)

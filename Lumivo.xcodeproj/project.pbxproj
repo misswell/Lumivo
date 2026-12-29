@@ -5,6 +5,176 @@
 	};
 	objectVersion = 60;
 	objects = {
+		A852EA441E36DE3A45FD1BA4 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/App/Workflow.swift";
+			sourceTree = "<group>";
+		};
+		E13D611DFC5398C250DBFFD4 = {
+			isa = "PBXBuildFile";
+			fileRef = "A852EA441E36DE3A45FD1BA4";
+		};
+		CC3E7F59D1E416E1D22FD581 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/DestinationView.swift";
+			sourceTree = "<group>";
+		};
+		79AA3AF71EC0AAF234BFDB46 = {
+			isa = "PBXBuildFile";
+			fileRef = "CC3E7F59D1E416E1D22FD581";
+		};
+		6A8DB816E00B3A332AF1F5F8 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/AlbumBrowserView.swift";
+			sourceTree = "<group>";
+		};
+		4CDB8B829128EC61D1852256 = {
+			isa = "PBXBuildFile";
+			fileRef = "6A8DB816E00B3A332AF1F5F8";
+		};
+		E3865800D2F2B7A79A73608E = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/DeviceBrowserView.swift";
+			sourceTree = "<group>";
+		};
+		091B24E070310EC2825EF298 = {
+			isa = "PBXBuildFile";
+			fileRef = "E3865800D2F2B7A79A73608E";
+		};
+		365DBB2822AA3DB999557AE7 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/PhotoSelectionGestures.swift";
+			sourceTree = "<group>";
+		};
+		DC93FD21BB8AC06C8512A157 = {
+			isa = "PBXBuildFile";
+			fileRef = "365DBB2822AA3DB999557AE7";
+		};
+		7385EB9ADDF16417A931B76E = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/PhotoSelectionView.swift";
+			sourceTree = "<group>";
+		};
+		569746524A0B0E5FF565E591 = {
+			isa = "PBXBuildFile";
+			fileRef = "7385EB9ADDF16417A931B76E";
+		};
+		25898E6467834E22912EAF35 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/PhotoGridCell.swift";
+			sourceTree = "<group>";
+		};
+		720CD5E30CF845B9A66CC184 = {
+			isa = "PBXBuildFile";
+			fileRef = "25898E6467834E22912EAF35";
+		};
+		7CA4633AB6744802B71E96EF = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/PhotoPreview.swift";
+			sourceTree = "<group>";
+		};
+		1FEF091E77554C80B5DFD4A3 = {
+			isa = "PBXBuildFile";
+			fileRef = "7CA4633AB6744802B71E96EF";
+		};
+		91FA68708D25F95112AE0888 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/PhotoGrid.swift";
+			sourceTree = "<group>";
+		};
+		CDCC363880B074A0D772C5A8 = {
+			isa = "PBXBuildFile";
+			fileRef = "91FA68708D25F95112AE0888";
+		};
+		94E7988BDC7E8A6444E82403 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/SourceBrowserView.swift";
+			sourceTree = "<group>";
+		};
+		4218919CEBE63E00557A2214 = {
+			isa = "PBXBuildFile";
+			fileRef = "94E7988BDC7E8A6444E82403";
+		};
+		B49FC6E5E80CB87791187B25 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/PhotoLibraryService.swift";
+			sourceTree = "<group>";
+		};
+		5DEF48F85F57D92E0F8F7105 = {
+			isa = "PBXBuildFile";
+			fileRef = "B49FC6E5E80CB87791187B25";
+		};
+		755B37A5B20E2A395FDE763B = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Features/Sync/SyncModels.swift";
+			sourceTree = "<group>";
+		};
+		E26683C5142A73D9CF997111 = {
+			isa = "PBXBuildFile";
+			fileRef = "755B37A5B20E2A395FDE763B";
+		};
+		B104CDEFAF3943A41FFB0002 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/LabCamera.swift";
+			sourceTree = "<group>";
+		};
+		F21ABEEF96F442AE1AE30002 = {
+			isa = "PBXBuildFile";
+			fileRef = "B104CDEFAF3943A41FFB0002";
+		};
+		B104CDEFAF3943A41FFB00B9 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/CameraBinding.swift";
+			sourceTree = "<group>";
+		};
+		F21ABEEF96F442AE1AE300B9 = {
+			isa = "PBXBuildFile";
+			fileRef = "B104CDEFAF3943A41FFB00B9";
+		};
+		B104CDEFAF3943A41FFB00A9 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/CameraAccessory.swift";
+			sourceTree = "<group>";
+		};
+		F21ABEEF96F442AE1AE300A9 = {
+			isa = "PBXBuildFile";
+			fileRef = "B104CDEFAF3943A41FFB00A9";
+		};
+		B104CDEFAF3943A41FFB0001 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/CameraNetwork.swift";
+			sourceTree = "<group>";
+		};
+		F21ABEEF96F442AE1AE30001 = {
+			isa = "PBXBuildFile";
+			fileRef = "B104CDEFAF3943A41FFB0001";
+		};
+		B104CDEFAF3943A41FFB0000 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "LumivoApp/Platform/CameraBluetooth.swift";
+			sourceTree = "<group>";
+		};
+		F21ABEEF96F442AE1AE30000 = {
+			isa = "PBXBuildFile";
+			fileRef = "B104CDEFAF3943A41FFB0000";
+		};
 		3D187280900FA1FF6534F061 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
@@ -56,7 +226,7 @@
 		7CF115A0F59BDDD664EF8717 = {
 			isa = "PBXGroup";
 			name = "LumivoApp";
-			children = ("3D187280900FA1FF6534F061", "0CB9836EAB9514E380CE1C21", "C2F100CA3C7285DB7A6BA39D", "796D23B6D68AD9E516290960", "6F744067B2AA9C6117965637", "04DEBD4851BE6DC6280E9800", "CC4318038610E54A52E82F97", "5E49076E71287BE0762F7C6E", );
+			children = ("3D187280900FA1FF6534F061", "A852EA441E36DE3A45FD1BA4", "CC3E7F59D1E416E1D22FD581", "6A8DB816E00B3A332AF1F5F8", "E3865800D2F2B7A79A73608E", "365DBB2822AA3DB999557AE7", "7385EB9ADDF16417A931B76E", "91FA68708D25F95112AE0888", "7CA4633AB6744802B71E96EF", "25898E6467834E22912EAF35", "94E7988BDC7E8A6444E82403", "B49FC6E5E80CB87791187B25", "755B37A5B20E2A395FDE763B", "B104CDEFAF3943A41FFB0001", "B104CDEFAF3943A41FFB00A9", "B104CDEFAF3943A41FFB00B9", "B104CDEFAF3943A41FFB0002", "B104CDEFAF3943A41FFB0000", "0CB9836EAB9514E380CE1C21", "C2F100CA3C7285DB7A6BA39D", "796D23B6D68AD9E516290960", "6F744067B2AA9C6117965637", "04DEBD4851BE6DC6280E9800", "CC4318038610E54A52E82F97", "5E49076E71287BE0762F7C6E", );
 			sourceTree = "<group>";
 		};
 		AB6745B288F9050AE8B4C231 = {
@@ -94,7 +264,7 @@
 		971ED9D05B25DB6C4D7680D4 = {
 			isa = "PBXSourcesBuildPhase";
 			buildActionMask = 2147483647;
-			files = ("AB6745B288F9050AE8B4C231", "15E0038EC2013C734B1D999A", "658F1369B2F98B889EBEB248", "DAEA45EE66D7B58D485F51C9", "9D8746CB4D835319ED75B189", "D42A2C69C90AD8F4D8B20A5E", "9F79E81887CC2D6DC2D2E71C", "3F25ED30D05D4C87A468C5C7", );
+			files = ("AB6745B288F9050AE8B4C231", "E13D611DFC5398C250DBFFD4", "79AA3AF71EC0AAF234BFDB46", "4CDB8B829128EC61D1852256", "091B24E070310EC2825EF298", "DC93FD21BB8AC06C8512A157", "569746524A0B0E5FF565E591", "CDCC363880B074A0D772C5A8", "1FEF091E77554C80B5DFD4A3", "720CD5E30CF845B9A66CC184", "4218919CEBE63E00557A2214", "5DEF48F85F57D92E0F8F7105", "E26683C5142A73D9CF997111", "F21ABEEF96F442AE1AE30001", "F21ABEEF96F442AE1AE300A9", "F21ABEEF96F442AE1AE300B9", "F21ABEEF96F442AE1AE30002", "F21ABEEF96F442AE1AE30000", "15E0038EC2013C734B1D999A", "658F1369B2F98B889EBEB248", "DAEA45EE66D7B58D485F51C9", "9D8746CB4D835319ED75B189", "D42A2C69C90AD8F4D8B20A5E", "9F79E81887CC2D6DC2D2E71C", "3F25ED30D05D4C87A468C5C7", );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4A10799CE634067322499812 = {
@@ -214,6 +384,12 @@
 			path = "LumivoApp/Resources/PrivacyInfo.xcprivacy";
 			sourceTree = "<group>";
 		};
+		A8F3C21D74B64E9A9F10C52B = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "folder.assetcatalog";
+			path = "LumivoApp/Resources/Assets.xcassets";
+			sourceTree = "<group>";
+		};
 		2DACCE05F1A3D366629A8641 = {
 			isa = "PBXBuildFile";
 			fileRef = "5F8315E66E6254402A74E558";
@@ -222,10 +398,14 @@
 			isa = "PBXBuildFile";
 			fileRef = "811161A5FC209F280F5852A2";
 		};
+		B7D9E4A2C65F4D138A0E6F31 = {
+			isa = "PBXBuildFile";
+			fileRef = "A8F3C21D74B64E9A9F10C52B";
+		};
 		364863F9F2E558B0F50473FC = {
 			isa = "PBXResourcesBuildPhase";
 			buildActionMask = 2147483647;
-			files = ("2DACCE05F1A3D366629A8641", "A1C6AFB22E18C185D4032CA0", );
+			files = ("2DACCE05F1A3D366629A8641", "A1C6AFB22E18C185D4032CA0", "B7D9E4A2C65F4D138A0E6F31", );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		FE0A091FDBFB3E9C31B7A1BD = {
@@ -249,7 +429,7 @@
 		F6F4DA8D93E88A08220E03B7 = {
 			isa = "PBXGroup";
 			name = "Project";
-			children = ("7CF115A0F59BDDD664EF8717", "8D5093D2C263EEDEAE2010BE", "5F8315E66E6254402A74E558", "811161A5FC209F280F5852A2", "ABE58F0C081A5EB81F559104", "70A8DA480CD1FB93F4F9CCDE", "FE0A091FDBFB3E9C31B7A1BD", );
+			children = ("7CF115A0F59BDDD664EF8717", "8D5093D2C263EEDEAE2010BE", "5F8315E66E6254402A74E558", "811161A5FC209F280F5852A2", "A8F3C21D74B64E9A9F10C52B", "ABE58F0C081A5EB81F559104", "70A8DA480CD1FB93F4F9CCDE", "FE0A091FDBFB3E9C31B7A1BD", );
 			sourceTree = "<group>";
 		};
 		E9B2E96ABC5F6856F2BE79CF = {
@@ -257,7 +437,11 @@
 			name = "Debug";
 			buildSettings = {
 				PRODUCT_NAME = "Lumivo";
-				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.misswell.Lumivo";
+				MARKETING_VERSION = 0.1;
+				CURRENT_PROJECT_VERSION = 45;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconLight AppIconDark";
 				CODE_SIGN_ENTITLEMENTS = "LumivoApp/Lumivo.entitlements";
 				INFOPLIST_FILE = "LumivoApp/Info.plist";
 				GENERATE_INFOPLIST_FILE = "NO";
@@ -269,7 +453,11 @@
 			name = "Release";
 			buildSettings = {
 				PRODUCT_NAME = "Lumivo";
-				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.misswell.Lumivo";
+				MARKETING_VERSION = 0.1;
+				CURRENT_PROJECT_VERSION = 45;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconLight AppIconDark";
 				CODE_SIGN_ENTITLEMENTS = "LumivoApp/Lumivo.entitlements";
 				INFOPLIST_FILE = "LumivoApp/Info.plist";
 				GENERATE_INFOPLIST_FILE = "NO";
@@ -311,7 +499,7 @@
 			name = "Debug";
 			buildSettings = {
 				PRODUCT_NAME = "LumivoUITests";
-				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone.uitests";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.misswell.Lumivo.uitests";
 				GENERATE_INFOPLIST_FILE = "YES";
 				TEST_TARGET_NAME = "Lumivo";
 			};
@@ -321,7 +509,7 @@
 			name = "Release";
 			buildSettings = {
 				PRODUCT_NAME = "LumivoUITests";
-				PRODUCT_BUNDLE_IDENTIFIER = "local.lumivo.phone.uitests";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.misswell.Lumivo.uitests";
 				GENERATE_INFOPLIST_FILE = "YES";
 				TEST_TARGET_NAME = "Lumivo";
 			};
@@ -370,6 +558,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				DEBUG_INFORMATION_FORMAT = "dwarf";
 				ENABLE_TESTABILITY = "YES";
+				ONLY_ACTIVE_ARCH = "YES";
 			};
 		};
 		1E275A08B400AEFBBAC0E767 = {

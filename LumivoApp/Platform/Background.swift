@@ -4,6 +4,7 @@ import UIKit
 @MainActor final class Background {
   private var short: UIBackgroundTaskIdentifier = .invalid
   private var active: BGTask?
+  private var generation = 0
   private var wanted = false
   private let identifier = (Bundle.main.bundleIdentifier ?? "local.Lumivo") + ".import"
   var expired: (() -> Void)?
@@ -13,18 +14,27 @@ import UIKit
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) {
           [weak self] task in
           MainActor.assumeIsolated {
-            guard let self, self.wanted, let job = task as? BGContinuedProcessingTask else {
+            guard let self, self.wanted, self.active == nil,
+              let job = task as? BGContinuedProcessingTask
+            else {
               task.setTaskCompleted(success: false)
               return
             }
             self.active = job
-            job.expirationHandler = { [weak self] in Task { @MainActor in self?.expired?() } }
+            let generation = self.generation
+            job.expirationHandler = { [weak self] in
+              Task { @MainActor in
+                guard let self, self.generation == generation, self.wanted else { return }
+                self.expired?()
+              }
+            }
           }
         }
       }
     #endif
   }
   func begin() {
+    generation += 1
     wanted = true
     #if compiler(>=6.2)
       if #available(iOS 26.0, *) {
@@ -45,8 +55,12 @@ import UIKit
   }
   func background() {
     guard wanted, active == nil, short == .invalid else { return }
+    let generation = self.generation
     short = UIApplication.shared.beginBackgroundTask(withName: "Lumivo checkpoint") { [weak self] in
-      Task { @MainActor in self?.endShort() }
+      Task { @MainActor in
+        guard let self, self.generation == generation else { return }
+        self.endShort()
+      }
     }
     expired?()
   }
@@ -58,6 +72,7 @@ import UIKit
   }
   func end(_ ok: Bool) {
     wanted = false
+    active?.expirationHandler = nil
     active?.setTaskCompleted(success: ok)
     active = nil
     endShort()

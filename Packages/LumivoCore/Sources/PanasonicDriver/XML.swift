@@ -49,6 +49,7 @@ final class Node: NSObject, XMLParserDelegate {
 }
 struct Listing {
   var assets = [CameraAsset](), folders = [String]()
+  var folderTitles = [String: String]()
   let returned: Int, total: Int?
   init(data: Data, endpoint: CameraEndpoint, session: String?) throws {
     let reply = try Node.parse(data)
@@ -64,6 +65,11 @@ struct Listing {
       returned == 0 || !items.isEmpty || !containers.isEmpty
     else { throw Fault.limit }
     folders = containers.compactMap { $0.attrs["id"] }
+    for container in containers {
+      if let id = container.attrs["id"], SourcePath.valid(container["title"]) {
+        folderTitles[id] = container["title"]
+      }
+    }
     for item in items {
       guard let id = item.attrs["id"], !id.isEmpty else { continue }
       var resources = [RemoteResource]()

@@ -9,12 +9,13 @@ public actor Panasonic: CameraDriver {
   private let gate: Gate, http: HTTP, client: String, pinnedID: String?
   private var endpoint: CameraEndpoint?, controlURL: URL?, token: String?
   private struct Position: Sendable { let folder: String, start: Int, count: Int }
+  private var directories = [String: String]()
   private var locations = [String: Position](), catalog = [String: CameraAsset]()
   private var pending = [Position](), seen = Set<String>(), continuation: String?
-  public init(client: UUID = UUID(), pinnedID: String? = nil) {
+  public init(client: UUID = UUID(), pinnedID: String? = nil, gate: Gate = Gate()) {
     self.client = client.uuidString
     self.pinnedID = pinnedID
-    gate = Gate()
+    self.gate = gate
     http = HTTP()
   }
   #if !os(iOS)
@@ -35,6 +36,7 @@ public actor Panasonic: CameraDriver {
     controlURL = nil
     token = nil
     locations = [:]
+    directories = [:]
     catalog = [:]
     pending = []
     seen = []
@@ -114,6 +116,7 @@ public actor Panasonic: CameraDriver {
     if cursor == nil {
       pending = [Position(folder: "0", start: 0, count: limit)]
       seen = ["0"]
+      directories = [:]
       catalog = [:]
       locations = [:]
     } else if cursor != continuation {
@@ -129,14 +132,23 @@ public actor Panasonic: CameraDriver {
     if result.returned > 0 && (result.total.map { end < $0 } ?? (result.returned >= limit)) {
       pending.insert(.init(folder: p.folder, start: end, count: limit), at: 0)
     }
+    let parent = directories[p.folder] ?? ""
     for id in result.folders where seen.insert(id).inserted {
+      let path = [parent, result.folderTitles[id] ?? ""].filter { !$0.isEmpty }.joined(separator: "/")
+      guard path.utf8.count <= 2048, path.split(separator: "/").count <= 16 else { throw Fault.limit }
+      directories[id] = path
       pending.append(.init(folder: id, start: 0, count: limit))
     }
     var fresh = [CameraAsset]()
     for a in result.assets where catalog[a.id] == nil {
       locations[a.id] = p
       catalog[a.id] = a
-      fresh.append(a)
+      if parent.isEmpty || !a.directory.isEmpty {
+        fresh.append(a)
+      } else {
+        fresh.append(CameraAsset(id: a.id, filename: parent + "/" + a.filename,
+          captured: a.captured, dimensions: a.dimensions, resources: a.resources))
+      }
     }
     continuation = pending.isEmpty ? nil : UUID().uuidString
     return AssetPage(fresh, next: continuation, total: result.total)
@@ -144,7 +156,7 @@ public actor Panasonic: CameraDriver {
   public func resolveResource(assetID: String, variant: ResourceVariant) async throws
     -> RemoteResource
   {
-    try await gate.run { try await self.resolve(assetID, variant) }
+    try await gate.run(thumbnail: variant == .thumbnail) { try await self.resolve(assetID, variant) }
   }
   private func resolve(_ id: String, _ variant: ResourceVariant) async throws -> RemoteResource {
     guard let pos = locations[id], let old = catalog[id] else { throw Fault.changed }
@@ -164,7 +176,7 @@ public actor Panasonic: CameraDriver {
   public func read(
     _ resource: RemoteResource, offset: Int64, validator: String?, into sink: any Sink
   ) async throws {
-    try await gate.run(file: resource.variant.original) {
+    try await gate.run(file: resource.variant.original, thumbnail: resource.variant == .thumbnail) {
       try await self.stream(resource, offset, validator, sink)
     }
   }

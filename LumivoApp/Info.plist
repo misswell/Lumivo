@@ -18,9 +18,11 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -30,8 +32,16 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSAccessorySetupKitSupports</key>
+	<array>
+		<string>WiFi</string>
+	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Find nearby LUMIX cameras and reconnect to your camera for photo transfer.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to your camera over local Wi-Fi to browse and download originals.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Browse and create albums to save selected camera originals and check import receipts.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the selected original files to Photos.</string>
 	<key>UIApplicationSceneManifest</key>

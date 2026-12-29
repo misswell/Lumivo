@@ -87,7 +87,7 @@ public struct RemoteResource: Sendable, Identifiable {
   }
 }
 public struct CameraAsset: Identifiable, Sendable {
-  public let id: String, filename: String, captured: String, dimensions: String,
+  public let id: String, filename: String, directory: String, captured: String, dimensions: String,
     resources: [RemoteResource]
   public var originals: [RemoteResource] { resources.filter { $0.variant.original } }
   public init(
@@ -95,6 +95,7 @@ public struct CameraAsset: Identifiable, Sendable {
     resources: [RemoteResource]
   ) {
     self.id = id
+    self.directory = SourcePath.directory(of: filename)
     self.filename = String(
       (filename.split(whereSeparator: { "/\\:".contains($0) }).last ?? "unnamed").prefix(160))
     self.captured = captured
@@ -141,41 +142,57 @@ public protocol CameraDriver: Sendable {
 public actor Gate {
   private struct Waiter { let id: UUID, file: Bool, continuation: CheckedContinuation<Void, Error> }
   private var active = 0, exclusive = false, waiting = [Waiter]()
+  private var thumbnails = [Waiter]()
+  var queuedCount: Int { waiting.count + thumbnails.count }
   private let fileLimit: Int
   public init(experimentalPair: Bool = false) { fileLimit = experimentalPair ? 2 : 1 }
   private func cancel(_ id: UUID) {
     if let i = waiting.firstIndex(where: { $0.id == id }) {
       waiting.remove(at: i).continuation.resume(throwing: CancellationError())
       admit()
+    } else if let i = thumbnails.firstIndex(where: { $0.id == id }) {
+      thumbnails.remove(at: i).continuation.resume(throwing: CancellationError())
+      admit()
     }
   }
   private func admit() {
-    while let next = waiting.first, !exclusive, active == 0 || next.file && active < fileLimit {
+    // A grid can submit dozens of thumbnail requests. A tap or an original
+    // should have to wait only for the in-flight request, not the entire grid.
+    while let next = waiting.first ?? thumbnails.first, !exclusive, active == 0 || next.file && active < fileLimit {
       active += 1
       exclusive = !next.file
-      waiting.removeFirst().continuation.resume()
+      let admitted = waiting.isEmpty ? thumbnails.removeFirst() : waiting.removeFirst()
+      admitted.continuation.resume()
     }
   }
-  public func run<T: Sendable>(file: Bool = false, _ body: @Sendable () async throws -> T)
+  public func run<T: Sendable>(file: Bool = false, thumbnail: Bool = false, _ body: @Sendable () async throws -> T)
     async throws -> T
   {
     try Task.checkCancellation()
+    if active == 0 && waiting.isEmpty && thumbnails.isEmpty {
+      active = 1
+      exclusive = !file
+      defer { release() }
+      return try await body()
+    }
     let id = UUID()
     try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-        waiting.append(Waiter(id: id, file: file, continuation: c))
+        let entry = Waiter(id: id, file: file, continuation: c)
+        if thumbnail { thumbnails.append(entry) } else { waiting.append(entry) }
         admit()
       }
     } onCancel: {
       Task { await self.cancel(id) }
     }
-    defer {
-      active -= 1
-      exclusive = false
-      admit()
-    }
+    defer { release() }
     try Task.checkCancellation()
     return try await body()
+  }
+  private func release() {
+    active -= 1
+    exclusive = false
+    admit()
   }
 }
 public func digest(file: URL) throws -> String {

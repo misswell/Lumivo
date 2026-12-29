@@ -1,221 +1,165 @@
 import CameraCore
 import SwiftUI
 
-struct Picture: View {
-  @Environment(Library.self) private var lib
-  let asset: CameraAsset
-  var large = false
-  @State private var image: CGImage?
-  var body: some View {
-    ZStack {
-      Color.secondary.opacity(0.12)
-      if let image {
-        Image(decorative: image, scale: 1).resizable().aspectRatio(
-          contentMode: large ? .fit : .fill)
-      } else {
-        Image(systemName: "photo").foregroundStyle(.secondary)
-      }
-    }.clipped().task(id: "\(lib.session?.scope ?? "")-\(asset.id)-\(lib.running)") {
-      guard let camera = lib.camera, let info = lib.session else { return }
-      if let result = try? await lib.pictures.picture(
-        asset, scope: info.scope, large: large, driver: camera, offline: lib.running)
-      {
-        image = result
-      }
-    }.onDisappear { image = nil }
-  }
-}
-private struct Frames: PreferenceKey {
-  static let defaultValue = [String: CGRect]()
-  static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
-    value.merge(nextValue()) { _, b in b }
-  }
-}
 struct Gallery: View {
   @Environment(Library.self) private var lib
-  @State private var filter: ResourceVariant?
-  @State private var preview: CameraAsset?
-  @State private var confirm = false
-  @State private var swipe = false
-  @State private var frames = [String: CGRect]()
-  private var filtered: [CameraAsset] {
-    lib.assets.filter { a in filter == nil || a.originals.contains(where: { $0.variant == filter })
-    }
-  }
-  private var groups: [String: [CameraAsset]] {
-    Dictionary(grouping: filtered) { String($0.captured.prefix(10)) }
-  }
+  @State private var showSettings = false
+  @State private var showBrowser = false
+
   var body: some View {
     NavigationStack {
       ScrollView {
-        if let info = lib.session {
-          VStack(alignment: .leading, spacing: 12) {
-            Label(info.model + " · " + stateLabel(lib.phase), systemImage: "wifi").font(.headline)
-            Picker(tr("类型", "Type"), selection: $filter) {
-              Text(tr("全部", "All")).tag(nil as ResourceVariant?)
-              Text("JPEG").tag(ResourceVariant.originalJPEG)
-              Text("RAW").tag(ResourceVariant.originalRAW)
-              Text(tr("视频", "Video")).tag(ResourceVariant.originalVideo)
-            }.pickerStyle(.segmented)
-            HStack {
-              Button(tr("全选已加载筛选项", "Select loaded results")) {
-                lib.selection.formUnion(filtered.map(\.id))
+        VStack(spacing: 18) {
+          if let session = lib.session {
+            VStack(alignment: .leading, spacing: 16) {
+              HStack(spacing: 14) {
+                Image(systemName: "externaldrive.fill.badge.checkmark")
+                  .font(.system(size: 27, weight: .medium)).foregroundStyle(.green)
+                  .frame(width: 58, height: 58)
+                  .background(.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 16))
+                VStack(alignment: .leading, spacing: 4) {
+                  Text(session.model).font(.headline)
+                  Text("当前设备已连接，可直接浏览文件").font(.subheadline).foregroundStyle(.secondary)
+                }
               }
-              Spacer()
-              Button(tr("清空", "Clear")) { lib.selection = [] }
-            }.font(.subheadline)
-            Toggle(tr("滑动多选", "Swipe to select"), isOn: $swipe).font(.subheadline)
-            grid
-            if lib.next != nil {
-              Button(tr("加载更多", "Load more")) { Task { await lib.more() } }.disabled(
-                lib.busy || lib.running)
-            }
-          }.padding(.horizontal)
-        } else {
-          Connection()
-        }
-      }.scrollDisabled(swipe).navigationTitle("Lumivo")
-        .toolbar {
-          if lib.session != nil {
-            Button(tr("断开", "Disconnect")) {
-              let old = lib.camera
-              lib.session = nil
-              lib.camera = nil
-              lib.engine = nil
-              lib.assets = []
-              lib.selection = []
-              swipe = false
-              Task { await old?.disconnect() }
-            }.disabled(lib.running || lib.busy)
-          }
-        }
-        .safeAreaInset(edge: .bottom) {
-          if !lib.selection.isEmpty {
-            Button {
-              confirm = true
-            } label: {
-              Text(tr("导入所选", "Import selected") + " · \(lib.selection.count)").frame(
-                maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("choose").buttonStyle(.borderedProminent).controlSize(.large)
-            .padding().background(.bar).disabled(lib.running || lib.busy)
-          }
-        }
-        .sheet(item: $preview) { asset in
-          NavigationStack {
-            VStack {
-              Picture(asset: asset, large: true)
-              Text(asset.dimensions + " · " + asset.captured).font(.caption)
-            }
-            .navigationTitle(asset.filename).navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button(tr("关闭", "Close")) { preview = nil } }
-          }
-        }
-        .sheet(isPresented: $confirm) { ImportSheet() }
-    }
-  }
-  private var grid: some View {
-    let sections = groups
-    return LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 4)], spacing: 4) {
-      ForEach(sections.keys.sorted(by: >), id: \.self) { day in
-        Section {
-          ForEach(sections[day] ?? []) { a in cell(a) }
-        } header: {
-          Text(day.isEmpty ? "—" : day).font(.headline).frame(
-            maxWidth: .infinity, alignment: .leading
-          ).padding(.vertical, 6)
+              Button { showBrowser = true } label: {
+                Label("浏览设备文件", systemImage: "folder").fontWeight(.semibold)
+                  .frame(maxWidth: .infinity).padding(.vertical, 12)
+              }.buttonStyle(.borderedProminent).accessibilityIdentifier("browser.open")
+              Button(tr("断开", "Disconnect")) { lib.disconnect() }
+                .disabled(lib.running || lib.busy).font(.subheadline).frame(maxWidth: .infinity)
+            }.padding(16).background(.background, in: RoundedRectangle(cornerRadius: 20))
+              .padding(.horizontal)
+          } else { Connection() }
+          if !lib.busy { CameraHistory { showBrowser = true } }
+        }.padding(.vertical)
+      }
+      .background(Color(uiColor: .systemGroupedBackground))
+      .navigationTitle("Lumivo")
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button(tr("设置", "Settings"), systemImage: "gearshape") {
+            lib.setConfiguringConnection(true)
+            showSettings = true
+          }.disabled(lib.busy && lib.session == nil)
         }
       }
-    }.coordinateSpace(name: "tiles")
-      .onPreferenceChange(Frames.self) { frames = $0 }
-      .simultaneousGesture(
-        DragGesture(minimumDistance: 8, coordinateSpace: .named("tiles")).onChanged { v in
-          if swipe, let id = frames.first(where: { $0.value.contains(v.location) })?.key {
-            lib.selection.insert(id)
-          }
-        }, including: swipe ? .all : .subviews)
-  }
-  private func cell(_ a: CameraAsset) -> some View {
-    let selected = lib.selection.contains(a.id)
-    let imported = lib.items.contains {
-      $0.state == .completed && $0.remote == a.id && $0.scope == lib.session?.scope
+      .onChange(of: lib.session?.scope) { _, scope in
+        showBrowser = scope != nil && !showSettings
+      }
+      .sheet(isPresented: $showBrowser, onDismiss: { lib.cancelDownloadIndex() }) {
+        NavigationStack {
+          DeviceBrowserView()
+            .toolbar {
+              ToolbarItem(placement: .cancellationAction) {
+                Button("关闭") { showBrowser = false }
+                  .disabled(lib.running).accessibilityIdentifier("browser.close")
+              }
+            }
+            .alert("Lumivo", isPresented: Binding(
+              get: { lib.completionMessage != nil }, set: { if !$0 { lib.completionMessage = nil } })
+            ) {
+              Button("好") { lib.completionMessage = nil }.accessibilityIdentifier("transfer.dismiss")
+            } message: { Text(lib.completionMessage ?? "") }
+            .alert("出现问题", isPresented: Binding(
+              get: { lib.notice != nil }, set: { if !$0 { lib.notice = nil } })
+            ) {
+              Button("好") { lib.notice = nil }
+            } message: { Text(lib.notice ?? "") }
+        }
+        .presentationDetents([.large]).presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(lib.running)
+      }
+      .sheet(isPresented: $showSettings, onDismiss: { lib.setConfiguringConnection(false) }) {
+        SettingsPage().presentationDragIndicator(.visible)
+      }
     }
-    let sizes = a.originals.map { $0.size.map(sizeText) ?? "?" }.joined(separator: " + ")
-    let label =
-      (imported ? "✓ " : "")
-      + a.originals.map { $0.variant.ext.uppercased() }.joined(separator: "+") + " " + sizes
-    return Button {
-      if selected { lib.selection.remove(a.id) } else { lib.selection.insert(a.id) }
-    } label: {
-      Color.clear.aspectRatio(1, contentMode: .fit)
-        .overlay { Picture(asset: a) }.clipped()
-        .overlay(alignment: .topTrailing) {
-          Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(
-            .white, Color.accentColor
-          ).shadow(radius: 2).padding(6)
-        }
-        .overlay(alignment: .bottomLeading) {
-          Text(label).font(.caption2).foregroundStyle(.white).padding(4).background(
-            .black.opacity(0.6))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 7))
-        .background(
-          GeometryReader { geo in
-            Color.clear.preference(key: Frames.self, value: [a.id: geo.frame(in: .named("tiles"))])
-          })
-    }.buttonStyle(.plain).accessibilityIdentifier("asset-" + a.id)
-      .accessibilityLabel(a.filename + " " + sizes).accessibilityAddTraits(
-        selected ? .isSelected : []
-      )
-      .contextMenu { Button(tr("预览", "Preview")) { preview = a } }
   }
 }
-struct Preferences: View {
+
+struct GalleryPaging: View {
   @Environment(Library.self) private var lib
   var body: some View {
-    @Bindable var model = lib
-    Picker(tr("保存到", "Destination"), selection: $model.destination) {
-      Text(tr("文件", "Files")).tag(Destination.files)
-      Text(tr("系统相册", "Photos")).tag(Destination.photos)
-    }
-    Picker(tr("照片格式", "Photo format"), selection: $model.preference) {
-      Text("JPEG").tag(Choice.JPEG)
-      Text("RAW").tag(Choice.RAW)
-      Text("JPEG + RAW").tag(Choice.both)
-    }
-    Toggle(tr("仅导入新增", "Skip saved originals"), isOn: $model.onlyNew)
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Label(stateLabel(lib.phase), systemImage: "wifi").font(.subheadline)
+        Spacer()
+        if let total = lib.galleryTotal {
+          Text(verbatim: "\(lib.assets.count) / \(total)").monospacedDigit()
+            .accessibilityIdentifier("gallery.count")
+        }
+      }
+      if let issue = lib.galleryIssue {
+        Label(issue, systemImage: "exclamationmark.circle").accessibilityIdentifier("gallery.issue")
+      }
+      if lib.next != nil || lib.galleryIssue != nil {
+        Button { Task { await lib.more() } } label: {
+          HStack {
+            if lib.busy { ProgressView() }
+            Text(lib.galleryIssue == nil ? tr("加载更多", "Load more") : tr("重新读取图库", "Retry gallery"))
+          }.frame(maxWidth: .infinity)
+        }.buttonStyle(.bordered).disabled(lib.busy || lib.running)
+          .accessibilityIdentifier(lib.galleryIssue == nil ? "gallery.more" : "gallery.retry")
+      }
+      if lib.settings.destination != nil {
+        Text("\(lib.hasCompleteDownloadIndex ? "当前目录" : "已加载内容")有 \(lib.newItemCount) 个新增 · \(lib.settings.destination?.displayName ?? "")")
+          .font(.caption).foregroundStyle(.secondary)
+      }
+    }.padding(.horizontal).padding(.top, 8)
   }
 }
-struct ImportSheet: View {
+
+private struct CameraHistory: View {
   @Environment(Library.self) private var lib
-  @Environment(\.dismiss) private var dismiss
+  @State private var removing: CameraProfile?
+  let browse: () -> Void
+
   var body: some View {
-    let pending = lib.proposal
-    let bytes = pending.compactMap(\.expected).reduce(Int64(0), +)
-    let unknown = pending.contains { $0.expected == nil }
-    NavigationStack {
-      Form {
-        Preferences()
-        Text("\(pending.count) · " + sizeText(bytes) + (unknown ? tr(" + 未知", " + unknown") : ""))
-        if lib.selection.contains(where: { id in
-          lib.assets.first(where: { $0.id == id })?.originals.isEmpty == true
-        }) {
-          Text(
-            tr(
-              "部分项目没有可确认的原件，将跳过。", "Some selections have no confirmed original and will be skipped."
-            )
-          ).foregroundStyle(.orange)
+    VStack(alignment: .leading, spacing: 12) {
+      Label(tr("历史设备", "Previous cameras"), systemImage: "clock.arrow.circlepath").font(.headline)
+      if lib.profiles.isEmpty {
+        Text("连接过的设备会显示在这里").font(.subheadline).foregroundStyle(.secondary)
+      }
+      ForEach(lib.profiles) { profile in
+        let active = profile.id == lib.session?.id
+        Button {
+          if active { browse() }
+          else if lib.session == nil && profile.id == UserDefaults.standard.string(forKey: "camera.identity") {
+            lib.scanAgain()
+          } else { lib.notice = "该设备当前不可用，请连接对应相机后再试。" }
+        } label: {
+          HStack(spacing: 12) {
+            Image(systemName: active ? "externaldrive.fill.badge.checkmark" : "externaldrive")
+              .font(.title3).foregroundStyle(active ? Color.green : Color.secondary).frame(width: 32)
+            VStack(alignment: .leading, spacing: 3) {
+              Text(profile.model).foregroundStyle(.primary).lineLimit(1)
+              Text(profile.lastConnectedAt.formatted(date: .abbreviated, time: .shortened))
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(active ? "当前设备 · 可用" : "未连接").font(.caption)
+              .foregroundStyle(active ? Color.green : Color.secondary)
+            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+          }.padding(.vertical, 11).contentShape(Rectangle())
         }
-        Text(
-          tr(
-            "视频按原件保存。JPEG 和 RAW 分开保存。",
-            "Videos are saved as originals. JPEG and RAW are saved separately.")
-        ).font(.footnote)
-        Button(tr("开始导入", "Start import")) {
-          dismiss()
-          lib.start(pending)
-        }.disabled(pending.isEmpty).accessibilityIdentifier("start")
-      }.navigationTitle(tr("导入原件", "Import originals"))
-    }.presentationDetents([.medium, .large])
+        .buttonStyle(.plain)
+        .contextMenu {
+          Button(role: .destructive) { removing = profile } label: {
+            Label(tr("删除历史设备", "Remove history"), systemImage: "trash")
+          }.disabled(lib.running || lib.busy)
+        }
+        if profile.id != lib.profiles.last?.id { Divider().padding(.leading, 44) }
+      }
+    }.padding(16).background(.background, in: RoundedRectangle(cornerRadius: 20)).padding(.horizontal)
+      .confirmationDialog(tr("删除历史设备？", "Remove camera history?"), isPresented: Binding(
+        get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing
+      ) { profile in
+        Button(tr("删除记录和偏好", "Remove history and preferences"), role: .destructive) {
+          Task { await lib.removeProfile(profile) }
+        }
+      } message: { profile in
+        Text(tr("清除 \(profile.model) 的同步记录和偏好，保留配对、照片和文件。",
+                "Remove sync history and preferences for \(profile.model). Keep pairing, photos and files."))
+      }
   }
 }

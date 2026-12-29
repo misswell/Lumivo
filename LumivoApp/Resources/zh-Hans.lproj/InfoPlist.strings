@@ -1,2 +1,4 @@
 "NSLocalNetworkUsageDescription" = "通过本地 Wi-Fi 连接相机，浏览并下载原件。";
 "NSPhotoLibraryAddUsageDescription" = "将所选原件保存到系统相册。";
+"NSBluetoothAlwaysUsageDescription" = "搜索附近的 LUMIX 相机，并在传输照片时重新连接你的相机。";
+"NSPhotoLibraryUsageDescription" = "浏览和创建相册，将所选相机原件保存到指定相册并核对导入结果。";
