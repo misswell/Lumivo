@@ -1,30 +1,26 @@
 """Start only disposable loopback cameras and compare the CLI output to local originals."""
-import hashlib,json,select,subprocess,tempfile,sys
+import hashlib,json,subprocess,tempfile,sys
 from pathlib import Path
 from contextlib import contextmanager
+from threading import Thread
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'Tools/mock-camera'))
+from mock import CameraServer
 
 pkg=Path('Packages/LumivoCore')
 samples=pkg/'Sources/CameraSimulator/Samples'
 binary=Path(subprocess.check_output(['swift','build','--package-path',str(pkg),'--show-bin-path'],text=True).strip())/'LumivoProbe'
 @contextmanager
 def fixture(mode):
-    # Only the server binds. Do not release a "free" port before launching
-    # the child, or probe a port that another process may have acquired.
-    cmd=[sys.executable,'Tools/mock-camera/mock.py','--port','0','--fault',mode]
-    with subprocess.Popen(cmd,stdout=subprocess.PIPE,text=True) as proc:
+    # Binding is synchronous. Each case owns its ephemeral port and state.
+    with CameraServer(fault=mode) as server:
+        thread = Thread(target=server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
+        thread.start()
         try:
-            if not select.select([proc.stdout],[],[],15)[0]:
-                raise TimeoutError(f'mock camera startup timed out ({mode})')
-            port=proc.stdout.readline().strip()
-            if not port.isdecimal() or not 1 <= int(port) <= 65535:
-                raise RuntimeError(f'invalid mock camera startup ({mode}, exit={proc.poll()})')
-            yield port
+            yield str(server.server_port)
         finally:
-            proc.terminate()
-            try:proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
+            server.shutdown()
+            thread.join()
 
 count=0
 def run(mode,cmd,expected='',ok=True,extra=()):

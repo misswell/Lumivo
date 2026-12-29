@@ -1,17 +1,25 @@
 """Loopback-only deterministic test fixture."""
 import argparse, html, re, time, socket, pathlib, xml.etree.ElementTree as ET
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from socketserver import TCPServer
 
-args=argparse.ArgumentParser()
-args.add_argument('--port',type=int,default=18765)
-args.add_argument('--fault',default='none')
-args.add_argument('--count',type=int,default=1050)
-a=args.parse_args()
 samples=pathlib.Path(__file__).resolve().parents[2]/'Packages/LumivoCore/Sources/CameraSimulator/Samples'
 jpg=(samples/'frame1.jpg').read_bytes()
 mp4=(samples/'clip.mp4').read_bytes()
 raw=b'IIU\0'+b'fixture'*1000
-serial=0
+class CameraServer(ThreadingHTTPServer):
+    def __init__(self, port=0, fault='none', count=1050):
+        self.fault = fault
+        self.count = count
+        self.serial = 0
+        super().__init__(('127.0.0.1', port), Handler)
+
+    def server_bind(self):
+        # HTTPServer normally looks up the FQDN here. The loopback fixture
+        # needs only its numeric address, even on a runner without working DNS.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(self,*args): pass
@@ -24,6 +32,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
+        a=self.server
         if self.path=='/Lumix/Server0/ddd':
             return self.reply('<root><device><modelName>Mock Camera</modelName><UDN>uuid:test</UDN><firmwareVersion>1</firmwareVersion><service><serviceType>urn:schemas-upnp-org:service:ContentDirectory:1</serviceType><controlURL>/browse</controlURL></service></device></root>')
         if self.path.startswith('/cam.cgi?mode=accctrl&type=req_acc&'):
@@ -58,9 +67,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.connection.shutdown(socket.SHUT_RDWR)
                 break
     def do_POST(self):
-        global serial
+        a=self.server
         if self.path!='/browse' or self.headers.get('X-SESSION_ID')!='fixture':return self.reply('',403)
-        serial+=1
+        a.serial+=1
+        serial=a.serial
         tree=ET.fromstring(self.rfile.read(int(self.headers['Content-Length'])))
         start=int(tree.findtext('.//StartingIndex'))
         limit=int(tree.findtext('.//RequestedCount'))
@@ -80,7 +90,12 @@ class Handler(BaseHTTPRequestHandler):
         didl='<DIDL-Lite xmlns:dc="urn:dc">'+''.join(rows)+'</DIDL-Lite>'
         self.reply(f'<s:Envelope xmlns:s="urn:soap"><Result>{html.escape(didl)}</Result><NumberReturned>{len(rows)}</NumberReturned><TotalMatches>{total}</TotalMatches></s:Envelope>')
 if __name__=='__main__':
-    with ThreadingHTTPServer(('127.0.0.1',a.port),Handler) as server:
+    args=argparse.ArgumentParser()
+    args.add_argument('--port',type=int,default=18765)
+    args.add_argument('--fault',default='none')
+    args.add_argument('--count',type=int,default=1050)
+    a=args.parse_args()
+    with CameraServer(**vars(a)) as server:
         if a.port == 0:
             print(server.server_port,flush=True)
         server.serve_forever()
