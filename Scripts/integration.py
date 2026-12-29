@@ -1,5 +1,5 @@
 """Start only disposable loopback cameras and compare the CLI output to local originals."""
-import hashlib,json,subprocess,tempfile,sys,time,socket
+import hashlib,json,select,subprocess,tempfile,sys
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -8,20 +8,23 @@ samples=pkg/'Sources/CameraSimulator/Samples'
 binary=Path(subprocess.check_output(['swift','build','--package-path',str(pkg),'--show-bin-path'],text=True).strip())/'LumivoProbe'
 @contextmanager
 def fixture(mode):
-    with socket.socket() as s:
-        s.bind(('127.0.0.1',0))
-        port=str(s.getsockname()[1])
-    proc=subprocess.Popen([sys.executable,'Tools/mock-camera/mock.py','--port',port,'--fault',mode],stderr=subprocess.DEVNULL)
-    try:
-        for _ in range(100):
-            try:
-                with socket.create_connection(('127.0.0.1',int(port)),.1):break
-            except OSError:time.sleep(.02)
-        else:raise RuntimeError('fixture failed')
-        yield port
-    finally:
-        proc.terminate()
-        proc.wait(timeout=5)
+    # Only the server binds. Do not release a "free" port before launching
+    # the child, or probe a port that another process may have acquired.
+    cmd=[sys.executable,'Tools/mock-camera/mock.py','--port','0','--fault',mode]
+    with subprocess.Popen(cmd,stdout=subprocess.PIPE,text=True) as proc:
+        try:
+            if not select.select([proc.stdout],[],[],15)[0]:
+                raise TimeoutError(f'mock camera startup timed out ({mode})')
+            port=proc.stdout.readline().strip()
+            if not port.isdecimal() or not 1 <= int(port) <= 65535:
+                raise RuntimeError(f'invalid mock camera startup ({mode}, exit={proc.poll()})')
+            yield port
+        finally:
+            proc.terminate()
+            try:proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
 
 count=0
 def run(mode,cmd,expected='',ok=True,extra=()):

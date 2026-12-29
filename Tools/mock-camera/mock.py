@@ -7,7 +7,6 @@ args.add_argument('--port',type=int,default=18765)
 args.add_argument('--fault',default='none')
 args.add_argument('--count',type=int,default=1050)
 a=args.parse_args()
-base=f'http://127.0.0.1:{a.port}'
 samples=pathlib.Path(__file__).resolve().parents[2]/'Packages/LumivoCore/Sources/CameraSimulator/Samples'
 jpg=(samples/'frame1.jpg').read_bytes()
 mp4=(samples/'clip.mp4').read_bytes()
@@ -72,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             total=1
         else:
             for i in range(start,min(total,start+limit)):
-                host='http://192.0.2.1' if a.fault=='evil' else base
+                host='http://192.0.2.1' if a.fault=='evil' else f'http://127.0.0.1:{self.server.server_port}'
                 def res(ext,pn,size):
                     attr='' if a.fault=='unknown' else f'size="{2**32+123 if a.fault=="huge" else size}"'
                     return f'<res {attr} protocolInfo="http-get:*:application/octet-stream:PANASONIC.COM_PN={pn}">{host}/{i}.{ext}?rev={serial}</res>'
@@ -80,4 +79,8 @@ class Handler(BaseHTTPRequestHandler):
                 rows.append(f'<item id="{i}"><dc:title>../../P{i}.JPG</dc:title><dc:date>2026-01-01</dc:date>{resources}</item>')
         didl='<DIDL-Lite xmlns:dc="urn:dc">'+''.join(rows)+'</DIDL-Lite>'
         self.reply(f'<s:Envelope xmlns:s="urn:soap"><Result>{html.escape(didl)}</Result><NumberReturned>{len(rows)}</NumberReturned><TotalMatches>{total}</TotalMatches></s:Envelope>')
-if __name__=='__main__':ThreadingHTTPServer(('127.0.0.1',a.port),Handler).serve_forever()
+if __name__=='__main__':
+    with ThreadingHTTPServer(('127.0.0.1',a.port),Handler) as server:
+        if a.port == 0:
+            print(server.server_port,flush=True)
+        server.serve_forever()
